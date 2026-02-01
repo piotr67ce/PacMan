@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prosty Pac-Man</title>
+    <style>
+        body { background: #111; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; color: white; font-family: Arial; flex-direction: column; }
+        canvas { border: 5px solid #222; background: #000; }
+    </style>
+</head>
+<body>
+    <h1>Punkty: <span id="score">0</span></h1>
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+
+        const size = 20;
+        let score = 0;
+
+        let pacman = { x: 20, y: 20, dirX: 0, dirY: 0 };
+        let ghost = { x: 360, y: 360 };
+        let dots = [];
+
+        // Tworzenie kropek
+        for(let i=40; i<380; i+=40) {
+            for(let j=40; j<380; j+=40) dots.push({x: i, y: j});
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Rysuj kropki
+            ctx.fillStyle = "#ffb8ae";
+            dots.forEach(dot => ctx.beginPath() || ctx.arc(dot.x, dot.y, 3, 0, Math.PI*2) || ctx.fill());
+
+            // Rysuj Pac-Mana
+            ctx.fillStyle = "yellow";
+            ctx.beginPath();
+            ctx.arc(pacman.x, pacman.y, 10, 0.2 * Math.PI, 1.8 * Math.PI);
+            ctx.lineTo(pacman.x, pacman.y);
+            ctx.fill();
+
+            // Rysuj Ducha
+            ctx.fillStyle = "red";
+            ctx.fillRect(ghost.x - 10, ghost.y - 10, 20, 20);
+
+            movePacman();
+            moveGhost();
+            checkCollisions();
+        }
+
+        function movePacman() {
+            pacman.x += pacman.dirX * 2;
+            pacman.y += pacman.dirY * 2;
+            // Teleportacja na krawędziach
+            if(pacman.x > 400) pacman.x = 0; if(pacman.x < 0) pacman.x = 400;
+            if(pacman.y > 400) pacman.y = 0; if(pacman.y < 0) pacman.y = 400;
+        }
+
+        function moveGhost() {
+            if(Math.random() < 0.05) { // Losowa zmiana kierunku
+                const dirs = [[2,0], [-2,0], [0,2], [0,-2]];
+                let d = dirs[Math.floor(Math.random() * dirs.length)];
+                ghost.dirX = d[0]; ghost.dirY = d[1];
+            }
+            ghost.x += ghost.dirX || 0;
+            ghost.y += ghost.dirY || 0;
+        }
+
+        function checkCollisions() {
+            // Zbieranie kropek
+            dots = dots.filter(dot => {
+                let dist = Math.hypot(pacman.x - dot.x, pacman.y - dot.y);
+                if(dist < 10) { score += 10; scoreElement.innerText = score; return false; }
+                return true;
+            });
+
+            // Kolizja z duchem
+            if(Math.hypot(pacman.x - ghost.x, pacman.y - ghost.y) < 15) {
+                alert("Game Over! Twój wynik: " + score);
+                location.reload();
+            }
+        }
+
+        window.addEventListener("keydown", e => {
+            if(e.key === "ArrowUp") { pacman.dirX = 0; pacman.dirY = -1; }
+            if(e.key === "ArrowDown") { pacman.dirX = 0; pacman.dirY = 1; }
+            if(e.key === "ArrowLeft") { pacman.dirX = -1; pacman.dirY = 0; }
+            if(e.key === "ArrowRight") { pacman.dirX = 1; pacman.dirY = 0; }
+        });
+
+        setInterval(draw, 10);
+    </script>
+</body>
+</html>
